@@ -25,6 +25,7 @@ env:
 
 jobs:
   prepare:
+    if: github.repository == 'LibreChat-AI/admin-panel'
     name: Prepare tags
     runs-on: ubuntu-latest
     timeout-minutes: 5
