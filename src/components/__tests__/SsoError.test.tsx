@@ -32,7 +32,7 @@ describe('SsoError', () => {
     expect(document.title).toBe(
       `${localizeEn('com_auth_sso_error_title')} · ${localizeEn('com_app_name')}`,
     );
-    expect(document.title).toBe('Authentication failed · LibreChat Admin Panel');
+    expect(document.title).toBe('Authentication failed · HIGHLANDER ADMIN');
   });
 
   it('shows the generic phrase for an unknown error and none of its text', () => {
