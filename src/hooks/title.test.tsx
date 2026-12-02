@@ -8,14 +8,14 @@ describe('useDocumentTitle', () => {
     const { rerender } = renderHook(({ page }) => useDocumentTitle(page), {
       initialProps: { page: 'Access management' as string | undefined },
     });
-    expect(document.title).toBe('Access management · LibreChat Admin Panel');
+    expect(document.title).toBe('Access management · HIGHLANDER ADMIN');
     rerender({ page: 'System grants' });
-    expect(document.title).toBe('System grants · LibreChat Admin Panel');
+    expect(document.title).toBe('System grants · HIGHLANDER ADMIN');
   });
 
   it('leaves the title to a page that has one when it has none itself', () => {
-    document.title = 'Page not found · LibreChat Admin Panel';
+    document.title = 'Page not found · HIGHLANDER ADMIN';
     renderHook(() => useDocumentTitle(undefined));
-    expect(document.title).toBe('Page not found · LibreChat Admin Panel');
+    expect(document.title).toBe('Page not found · HIGHLANDER ADMIN');
   });
 });

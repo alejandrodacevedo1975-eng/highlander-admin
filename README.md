@@ -1,4 +1,10 @@
-# LibreChat Admin Panel
+# HIGHLANDER ADMIN
+
+Fork of LibreChat Admin Panel. Original licensing and attribution are preserved.
+
+See [HIGHLANDER setup and scope](docs/HIGHLANDER.md).
+
+## Upstream LibreChat Admin Panel
 
 A browser-based management interface for [LibreChat](https://github.com/danny-avila/LibreChat). It connects to the same database as the main application and provides a GUI for tasks that would otherwise require editing `librechat.yaml` directly.
 

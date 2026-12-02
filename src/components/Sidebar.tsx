@@ -6,7 +6,7 @@ import type * as t from '@/types';
 import { useStripAriaExpanded, useCapabilities, useLocalize } from '@/hooks';
 import { getInitials, isFocusLost, cn } from '@/utils';
 import { DecorativeIcon } from '@/components/shared';
-import libreChatLogo from '@/assets/librechat.svg';
+import highlanderLogo from '@/assets/highlander.svg';
 import { SettingsDialog } from './SettingsDialog';
 import { SystemCapabilities } from '@/constants';
 import { adminLogoutFn } from '@/server';
@@ -19,13 +19,12 @@ const navItems: t.NavItem[] = [
     icon: 'settings',
     capability: SystemCapabilities.READ_CONFIGS,
   },
-  // TODO: re-enable once user management is ready
-  // {
-  //   labelKey: 'com_nav_users',
-  //   path: '/users',
-  //   icon: 'users',
-  //   capability: SystemCapabilities.READ_USERS,
-  // },
+  {
+    labelKey: 'com_nav_users',
+    path: '/users',
+    icon: 'users',
+    capability: SystemCapabilities.READ_USERS,
+  },
   {
     labelKey: 'com_nav_access',
     path: '/access',
@@ -140,7 +139,7 @@ export function Sidebar({ user, collapsed, onToggle }: t.SidebarProps) {
             )}
           >
             <img
-              src={libreChatLogo}
+              src={highlanderLogo}
               alt={localize('com_a11y_logo_alt')}
               className="h-6 w-6 shrink-0"
             />

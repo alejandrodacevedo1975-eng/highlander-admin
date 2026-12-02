@@ -1,0 +1,35 @@
+name: Build HIGHLANDER ADMIN
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: highlander-admin-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bunx tsc --noEmit
+      - run: bun run test
+        env:
+          NODE_ENV: development
+          SESSION_SECRET: ci-test-secret-do-not-use-in-production
+      - run: git rev-parse HEAD > highlander-admin-build-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: highlander-admin-build
+          path: |
+            dist/
+            highlander-admin-build-commit.txt
+          if-no-files-found: error
+          retention-days: 7

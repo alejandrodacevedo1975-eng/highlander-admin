@@ -4,8 +4,16 @@ import { Link } from '@tanstack/react-router';
 import type * as t from '@/types';
 import { useCapabilities, useLocalize } from '@/hooks';
 import { SystemCapabilities } from '@/constants';
+import { FinancePreview } from './FinancePreview';
 
 const QUICK_LINKS: (t.NavItem & { descKey: string })[] = [
+  {
+    labelKey: 'com_nav_users',
+    path: '/users',
+    icon: 'users',
+    descKey: 'com_highlander_users_desc',
+    capability: SystemCapabilities.READ_USERS,
+  },
   {
     labelKey: 'com_nav_configuration',
     path: '/configuration',
@@ -61,7 +69,7 @@ export function DashboardPage() {
         <h3 className="mb-3 text-sm font-medium text-(--cui-color-text-muted)">
           {localize('com_dash_quick_links')}
         </h3>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {visibleLinks.map((link) => (
             <Link
               key={link.path}
@@ -84,6 +92,7 @@ export function DashboardPage() {
         </div>
       </section>
 
+      <FinancePreview />
       <section
         aria-label={localize('com_dash_nav_tips')}
         className="rounded-lg border border-(--cui-color-stroke-default) bg-(--cui-color-background-panel) p-5"

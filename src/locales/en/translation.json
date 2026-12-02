@@ -2360,7 +2360,6 @@
   "com_config_field_selectPlaceholder": "Select placeholder",
   "com_config_field_searchPlaceholderCode": "Search placeholder code",
   "com_config_field_selectPlaceholderCode": "Select placeholder code",
-
   "com_config_field_grant_types_supported_item": "grant type",
   "com_config_field_token_endpoint_auth_methods_supported_item": "method",
   "com_config_field_response_types_supported_item": "response type",
@@ -2372,7 +2371,6 @@
   "com_config_field_custom_item": "item",
   "com_config_field_paramDefinitions_item": "parameter definition",
   "com_config_field_options_item": "option",
-
   "com_config_field_dropParams_item": "parameter",
   "com_config_field_supportedIds_item": "ID",
   "com_config_field_excludedIds_item": "ID",
@@ -3454,8 +3452,8 @@
   "com_config_section_summarization_desc": "Configure conversation summarization behavior",
   "com_endpoint_prompt_cache": "Prompt cache",
   "com_endpoint_anthropic_prompt_cache": "Cache stable prompt context (system messages, tools, long inputs) at the API to reduce per-request input tokens on Anthropic models",
-  "com_auth_title": "Admin Panel",
-  "com_app_name": "LibreChat Admin Panel",
+  "com_auth_title": "HIGHLANDER ADMIN",
+  "com_app_name": "HIGHLANDER ADMIN",
   "com_auth_email_label": "Email",
   "com_auth_email_placeholder": "admin@example.com",
   "com_auth_password_label": "Password",
@@ -4226,5 +4224,6 @@
   "com_a11y_secret_cancel_replace": "Cancel replacing {{name}}",
   "com_config_validation_more": "...and {{count}} more",
   "com_scope_delete_error": "Failed to delete configuration",
-  "com_a11y_logo_alt": "LibreChat logo"
+  "com_a11y_logo_alt": "HIGHLANDER logo",
+  "com_highlander_users_desc": "View registered users through the authorized read-only API."
 }
