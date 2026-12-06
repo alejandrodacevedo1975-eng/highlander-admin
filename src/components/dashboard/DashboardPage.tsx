@@ -5,6 +5,7 @@ import type * as t from '@/types';
 import { useCapabilities, useLocalize } from '@/hooks';
 import { SystemCapabilities } from '@/constants';
 import { FinancePreview } from './FinancePreview';
+import { GuardDashboard } from './GuardDashboard';
 
 const QUICK_LINKS: (t.NavItem & { descKey: string })[] = [
   {
@@ -92,6 +93,7 @@ export function DashboardPage() {
         </div>
       </section>
 
+      <GuardDashboard />
       <FinancePreview />
       <section
         aria-label={localize('com_dash_nav_tips')}
