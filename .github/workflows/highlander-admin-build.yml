@@ -2,6 +2,8 @@ name: Build HIGHLANDER ADMIN
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,3 +35,25 @@ jobs:
             highlander-admin-build-commit.txt
           if-no-files-found: error
           retention-days: 7
+
+  runtime-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build actual production container
+        run: docker build -t highlander-admin-ci .
+      - name: Test isolated production runtime
+        run: |
+          set -eu
+          docker run --rm -d --name highlander-admin-ci -p 127.0.0.1:3001:3000 -e SESSION_SECRET=ci-only-not-a-production-session-secret -e VITE_API_BASE_URL=http://127.0.0.1:3080 -e API_SERVER_URL=http://127.0.0.1:3080 highlander-admin-ci
+          trap 'docker rm -f highlander-admin-ci >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3001/health | grep -qx ok; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
