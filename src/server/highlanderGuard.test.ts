@@ -1,0 +1,38 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+const apiFetchMock = vi.fn();
+vi.mock('./utils/api', () => ({ apiFetch: (...args: unknown[]) => apiFetchMock(...args) }));
+vi.mock('@tanstack/react-start', () => ({
+  createServerFn: () => ({ handler: (fn: () => unknown) => fn }),
+}));
+vi.mock('@tanstack/react-start/server', () => ({ setResponseHeader: vi.fn() }));
+import { highlanderGuardFn } from './highlanderGuard';
+const counts = { browser_origin_denied: 1, generation_access_denied: 0, two_factor_rate_limited: 0, finance_budget_denied: 0, finance_reconciliation_pending: 0 };
+const guard = { scope: 'process', durable: false, windowSeconds: 60, windowStart: '2026-12-06T05:00:00.000Z', counts, alerts: [] };
+const usage = { scope: 'process', durable: false, dayUtc: '2026-12-06', missingEntries: 0, droppedObservations: 0, coverage: 'partial_unreconciled', actualCostMicroUsd: null, rows: [] };
+const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status });
+beforeEach(() => apiFetchMock.mockReset());
+describe('highlanderGuardFn', () => {
+  it('reads fixed routes in sequence with no cache or redirects, strips unexpected fields', async () => {
+    apiFetchMock.mockResolvedValueOnce(reply(200, { ...guard, unexpected: 'discard' })).mockResolvedValueOnce(reply(200, usage));
+    expect(await highlanderGuardFn()).toEqual({ guard: { state: 'ok', value: guard }, usage: { state: 'ok', value: usage } });
+    expect(apiFetchMock.mock.calls.map(([path]) => path)).toEqual(['/api/admin/highlander-guard', '/api/admin/highlander-guard/usage']);
+    expect(apiFetchMock.mock.calls[0][1]).toMatchObject({ method: 'GET', cache: 'no-store', redirect: 'error' });
+  });
+  it('stops after forbidden', async () => {
+    apiFetchMock.mockResolvedValueOnce(reply(403, {}));
+    expect(await highlanderGuardFn()).toEqual({ guard: { state: 'forbidden' }, usage: { state: 'forbidden' } });
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+  it('distinguishes unavailable from observed zero', async () => {
+    apiFetchMock.mockResolvedValueOnce(reply(404, {})).mockResolvedValueOnce(reply(200, usage));
+    expect(await highlanderGuardFn()).toEqual({ guard: { state: 'unavailable' }, usage: { state: 'ok', value: usage } });
+  });
+  it('rejects invalid counts and unverified costs', async () => {
+    apiFetchMock.mockResolvedValueOnce(reply(200, { ...guard, counts: { ...counts, browser_origin_denied: -1 } })).mockResolvedValueOnce(reply(200, { ...usage, actualCostMicroUsd: 12 }));
+    expect(await highlanderGuardFn()).toEqual({ guard: { state: 'error' }, usage: { state: 'error' } });
+  });
+  it('preserves expired session handling', async () => {
+    apiFetchMock.mockRejectedValueOnce(new Error('OPENID_SESSION_ENDED'));
+    await expect(highlanderGuardFn()).rejects.toThrow('OPENID_SESSION_ENDED');
+  });
+});
