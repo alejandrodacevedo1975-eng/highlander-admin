@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { highlanderGuardFn, highlanderProviderCostsFn } from '@/server/highlanderGuard';
+import { highlanderGuardFn, highlanderProviderCostsFn, highlanderStudioReportFn } from '@/server/highlanderGuard';
 
 const labels = {
   browser_origin_denied: 'Origen no autorizado',
@@ -18,6 +18,7 @@ const fmt = (value: number) => value.toLocaleString('es-CO');
 export function GuardDashboard() {
   const [data, setData] = useState<Awaited<ReturnType<typeof highlanderGuardFn>> | null>(null);
   const [costs, setCosts] = useState<Awaited<ReturnType<typeof highlanderProviderCostsFn>> | null>(null);
+  const [studio, setStudio] = useState<Awaited<ReturnType<typeof highlanderStudioReportFn>> | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   async function refresh() {
@@ -25,10 +26,15 @@ export function GuardDashboard() {
     setFailed(false);
     setData(null);
     setCosts(null);
+    setStudio(null);
     try {
       const result = await highlanderGuardFn();
       setData(result);
-      if (result.guard.state !== 'forbidden' && result.usage.state !== 'forbidden') setCosts(await highlanderProviderCostsFn());
+      if (result.guard.state !== 'forbidden' && result.usage.state !== 'forbidden') {
+        const costResult = await highlanderProviderCostsFn();
+        setCosts(costResult);
+        if (costResult.state !== 'forbidden') setStudio(await highlanderStudioReportFn());
+      }
     } catch {
       setFailed(true);
     } finally {
@@ -44,6 +50,20 @@ export function GuardDashboard() {
       </button>
       <div aria-live="polite" className="mt-4">
         {failed && <p>No se pudo consultar. Comprueba tu sesión.</p>}
+        {studio && (
+          <div className="mb-5">
+            <h3 className="font-medium">STUDIO · actividad y créditos</h3>
+            {studio.state !== 'ok' ? <p>{messages[studio.state]}</p> : (
+              <>
+                <p className="text-sm">Generaciones creadas el {studio.value.dayUtc} (UTC): {fmt(studio.value.generations)}.</p>
+                <p className="text-sm">Completadas: {fmt(studio.value.completed)} · Pendientes: {fmt(studio.value.pending)} · Fallidas: {fmt(studio.value.failed)} · Reembolsadas: {fmt(studio.value.refunded)}.</p>
+                <p className="text-sm">Créditos descontados no reembolsados: {fmt(studio.value.netCreditsCharged)}.</p>
+                <p className="text-sm">Cotizaciones registradas (incluye fallidas): {studio.value.recordedQuoteUsd === null ? 'no disponible' : 'USD ' + studio.value.recordedQuoteUsd.toFixed(4)}. Costo real: pendiente de conciliación.</p>
+                <p className="text-xs">Solo registros Generation, no representa todas las funciones ni ingresos.</p>
+              </>
+            )}
+          </div>
+        )}
         {costs && (
           <div className="mb-5">
             <h3 className="font-medium">OpenRouter · costo reportado</h3>
