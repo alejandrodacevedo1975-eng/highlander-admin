@@ -5,7 +5,7 @@ vi.mock('@tanstack/react-start', () => ({
   createServerFn: () => ({ handler: (fn: () => unknown) => fn }),
 }));
 vi.mock('@tanstack/react-start/server', () => ({ setResponseHeader: vi.fn() }));
-import { highlanderGuardFn, highlanderProviderCostsFn } from './highlanderGuard';
+import { highlanderGuardFn, highlanderProviderCostsFn, highlanderStudioReportFn } from './highlanderGuard';
 const counts = { browser_origin_denied: 1, generation_access_denied: 0, two_factor_rate_limited: 0, finance_budget_denied: 0, finance_reconciliation_pending: 0 };
 const guard = { scope: 'process', durable: false, windowSeconds: 60, windowStart: '2026-12-06T05:00:00.000Z', counts, alerts: [] };
 const usage = { scope: 'process', durable: false, dayUtc: '2026-12-06', missingEntries: 0, droppedObservations: 0, coverage: 'partial_unreconciled', actualCostMicroUsd: null, rows: [] };
@@ -49,5 +49,18 @@ describe('highlanderProviderCostsFn', () => {
     expect(await highlanderProviderCostsFn()).toEqual({state:'error'});
     apiFetchMock.mockResolvedValueOnce(reply(404, {}));
     expect(await highlanderProviderCostsFn()).toEqual({state:'unavailable'});
+  });
+});
+
+describe('highlanderStudioReportFn', () => {
+  const studio = {version:1,source:'studio_generation',scope:'generation_created_utc_day',dayUtc:'2026-12-06',generations:2,pending:1,completed:1,failed:0,refunded:0,netCreditsCharged:5,recordedQuoteUsd:0.5,actualCostUsd:null};
+  it('reads authorized aggregate and rejects unsupported actual cost', async () => {
+    apiFetchMock.mockResolvedValueOnce(reply(200, {...studio, privateField:'discard'}));
+    expect(await highlanderStudioReportFn()).toEqual({state:'ok',value:studio});
+    expect(apiFetchMock.mock.calls[0][0]).toBe('/api/admin/highlander-guard/studio');
+    apiFetchMock.mockResolvedValueOnce(reply(200, {...studio,actualCostUsd:1}));
+    expect(await highlanderStudioReportFn()).toEqual({state:'error'});
+    apiFetchMock.mockResolvedValueOnce(reply(403,{}));
+    expect(await highlanderStudioReportFn()).toEqual({state:'forbidden'});
   });
 });
