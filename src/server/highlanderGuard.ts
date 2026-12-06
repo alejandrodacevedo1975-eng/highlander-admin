@@ -87,3 +87,20 @@ export const highlanderProviderCostsFn = createServerFn({ method: 'GET' }).handl
   setResponseHeader('Cache-Control', 'private, no-store');
   return read('/api/admin/highlander-guard/provider-costs', providerCosts);
 });
+
+const studioReport = z.object({
+  version: z.literal(1),
+  source: z.literal('studio_generation'),
+  scope: z.literal('generation_created_utc_day'),
+  dayUtc: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  generations: counter, pending: counter, completed: counter, failed: counter, refunded: counter,
+  netCreditsCharged: counter,
+  recordedQuoteUsd: z.number().finite().nonnegative().nullable(),
+  actualCostUsd: z.null(),
+}).refine(value => value.pending + value.completed + value.failed === value.generations &&
+  value.refunded <= value.generations &&
+  (value.generations === 0 ? value.recordedQuoteUsd === null : value.recordedQuoteUsd !== null));
+export const highlanderStudioReportFn = createServerFn({ method: 'GET' }).handler(async () => {
+  setResponseHeader('Cache-Control', 'private, no-store');
+  return read('/api/admin/highlander-guard/studio', studioReport);
+});
