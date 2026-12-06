@@ -27,6 +27,13 @@ const usage = z.object({
   droppedObservations: counter,
   coverage: z.literal('partial_unreconciled'),
   actualCostMicroUsd: z.null(),
+  providerUsage: z.array(z.object({
+    provider: z.enum(['groq', 'openrouter', 'unknown']),
+    model: z.string().max(200),
+    reportedInputTokens: counter,
+    reportedOutputTokens: counter,
+    usageEntries: counter,
+  })).max(256).optional(),
   rows: z.array(z.object({
     user: z.string().regex(/^[a-f0-9]{24}$/i),
     reportedInputTokens: counter,
@@ -62,4 +69,21 @@ export const highlanderGuardFn = createServerFn({ method: 'GET' }).handler(async
   const guard = await read('/api/admin/highlander-guard', security);
   if (guard.state === 'forbidden') return { guard, usage: { state: 'forbidden' } as Reading<z.infer<typeof usage>> };
   return { guard, usage: await read('/api/admin/highlander-guard/usage', usage) };
+});
+
+const providerCosts = z.object({
+  provider: z.literal('openrouter'),
+  scope: z.literal('process'),
+  durable: z.literal(false),
+  dayUtc: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  reportedGenerations: counter,
+  pendingGenerations: counter,
+  droppedObservations: counter,
+  reportedMicroUsd: counter.nullable(),
+  actualCostMicroUsd: z.null(),
+  rows: z.array(z.object({ user: z.string().regex(/^[a-f0-9]{24}$/i), reportedMicroUsd: counter, generations: counter })).max(2000),
+});
+export const highlanderProviderCostsFn = createServerFn({ method: 'GET' }).handler(async () => {
+  setResponseHeader('Cache-Control', 'private, no-store');
+  return read('/api/admin/highlander-guard/provider-costs', providerCosts);
 });
