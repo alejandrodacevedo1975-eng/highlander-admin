@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { highlanderGuardFn } from '@/server/highlanderGuard';
+import { highlanderGuardFn, highlanderProviderCostsFn } from '@/server/highlanderGuard';
 
 const labels = {
   browser_origin_denied: 'Origen no autorizado',
@@ -17,14 +17,18 @@ const fmt = (value: number) => value.toLocaleString('es-CO');
 
 export function GuardDashboard() {
   const [data, setData] = useState<Awaited<ReturnType<typeof highlanderGuardFn>> | null>(null);
+  const [costs, setCosts] = useState<Awaited<ReturnType<typeof highlanderProviderCostsFn>> | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   async function refresh() {
     setBusy(true);
     setFailed(false);
     setData(null);
+    setCosts(null);
     try {
-      setData(await highlanderGuardFn());
+      const result = await highlanderGuardFn();
+      setData(result);
+      if (result.guard.state !== 'forbidden' && result.usage.state !== 'forbidden') setCosts(await highlanderProviderCostsFn());
     } catch {
       setFailed(true);
     } finally {
@@ -40,6 +44,24 @@ export function GuardDashboard() {
       </button>
       <div aria-live="polite" className="mt-4">
         {failed && <p>No se pudo consultar. Comprueba tu sesión.</p>}
+        {costs && (
+          <div className="mb-5">
+            <h3 className="font-medium">OpenRouter · costo reportado</h3>
+            {costs.state !== 'ok' ? <p>{messages[costs.state]}</p> : (
+              <>
+                <p className="text-sm">Día UTC: {costs.value.dayUtc}. Importe parcial: {costs.value.reportedMicroUsd === null ? 'no disponible' : 'USD ' + (costs.value.reportedMicroUsd / 1000000).toFixed(6)}.</p>
+                <p className="text-sm">Generaciones con importe: {fmt(costs.value.reportedGenerations)} · Pendientes: {fmt(costs.value.pendingGenerations)} · Descartadas: {fmt(costs.value.droppedObservations)}.</p>
+                <p className="text-sm">No equivale a factura conciliada. Groq y STUDIO requieren conciliación adicional.</p>
+                {costs.value.rows.length > 0 && <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead><tr><th scope="col">Usuario (ID)</th><th scope="col">USD reportados</th><th scope="col">Generaciones</th></tr></thead>
+                    <tbody>{costs.value.rows.slice(0,25).map(row => <tr key={row.user}><td className="font-mono text-xs">{row.user}</td><td>{(row.reportedMicroUsd / 1000000).toFixed(6)}</td><td>{fmt(row.generations)}</td></tr>)}</tbody>
+                  </table>
+                </div>}
+              </>
+            )}
+          </div>
+        )}
         {data && (
           <div className="flex flex-col gap-5">
             <div>
@@ -66,6 +88,17 @@ export function GuardDashboard() {
                   <p className="text-sm">Día UTC: {data.usage.value.dayUtc}. Usuarios observados: {fmt(data.usage.value.rows.length)} (no equivale a usuarios activos totales).</p>
                   <p className="text-sm">Entradas faltantes: {fmt(data.usage.value.missingEntries)} · Observaciones descartadas: {fmt(data.usage.value.droppedObservations)}.</p>
                   <p className="my-2 text-sm">Costo real, ingresos y rentabilidad: no disponibles. No se calculan a partir de tokens sin tarifa y conciliación.</p>
+                  {data.usage.value.providerUsage && data.usage.value.providerUsage.length > 0 && (
+                    <div className="my-3 overflow-x-auto">
+                      <h4 className="text-sm font-medium">Tokens por proveedor y modelo (parcial)</h4>
+                      <table className="w-full text-left text-sm">
+                        <thead><tr><th scope="col">Proveedor / modelo</th><th scope="col">Entrada</th><th scope="col">Salida</th></tr></thead>
+                        <tbody>{data.usage.value.providerUsage.map((row) => (
+                          <tr key={JSON.stringify([row.provider,row.model])}><td>{row.provider} / {row.model}</td><td>{fmt(row.reportedInputTokens)}</td><td>{fmt(row.reportedOutputTokens)}</td></tr>
+                        ))}</tbody>
+                      </table>
+                    </div>
+                  )}
                   {data.usage.value.rows.length === 0 ? <p>No se observaron consumos en este proceso.</p> : (
                     <div className="overflow-x-auto">
                       <p className="text-xs">Primeros 25 usuarios por tokens de entrada reportados.</p>
