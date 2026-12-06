@@ -5,7 +5,7 @@ vi.mock('@tanstack/react-start', () => ({
   createServerFn: () => ({ handler: (fn: () => unknown) => fn }),
 }));
 vi.mock('@tanstack/react-start/server', () => ({ setResponseHeader: vi.fn() }));
-import { highlanderGuardFn } from './highlanderGuard';
+import { highlanderGuardFn, highlanderProviderCostsFn } from './highlanderGuard';
 const counts = { browser_origin_denied: 1, generation_access_denied: 0, two_factor_rate_limited: 0, finance_budget_denied: 0, finance_reconciliation_pending: 0 };
 const guard = { scope: 'process', durable: false, windowSeconds: 60, windowStart: '2026-12-06T05:00:00.000Z', counts, alerts: [] };
 const usage = { scope: 'process', durable: false, dayUtc: '2026-12-06', missingEntries: 0, droppedObservations: 0, coverage: 'partial_unreconciled', actualCostMicroUsd: null, rows: [] };
@@ -34,5 +34,20 @@ describe('highlanderGuardFn', () => {
   it('preserves expired session handling', async () => {
     apiFetchMock.mockRejectedValueOnce(new Error('OPENID_SESSION_ENDED'));
     await expect(highlanderGuardFn()).rejects.toThrow('OPENID_SESSION_ENDED');
+  });
+});
+
+describe('highlanderProviderCostsFn', () => {
+  const costs = { provider:'openrouter', scope:'process', durable:false, dayUtc:'2026-12-06', reportedGenerations:1, pendingGenerations:0, droppedObservations:0, reportedMicroUsd:1500, actualCostMicroUsd:null, rows:[] };
+  it('reads reported cost through the authorized fixed route without claiming actual cost', async () => {
+    apiFetchMock.mockResolvedValueOnce(reply(200, costs));
+    expect(await highlanderProviderCostsFn()).toEqual({ state:'ok', value:costs });
+    expect(apiFetchMock.mock.calls[0][0]).toBe('/api/admin/highlander-guard/provider-costs');
+  });
+  it('does not replace unknown amounts with zero or accept fake actual costs', async () => {
+    apiFetchMock.mockResolvedValueOnce(reply(200, {...costs, actualCostMicroUsd: 100}));
+    expect(await highlanderProviderCostsFn()).toEqual({state:'error'});
+    apiFetchMock.mockResolvedValueOnce(reply(404, {}));
+    expect(await highlanderProviderCostsFn()).toEqual({state:'unavailable'});
   });
 });
