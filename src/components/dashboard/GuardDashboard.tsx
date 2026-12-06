@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouteContext } from '@tanstack/react-router';
 import { highlanderGuardFn, highlanderProviderCostsFn, highlanderStudioReportFn } from '@/server/highlanderGuard';
 
 const labels = {
@@ -16,6 +17,7 @@ const messages = {
 const fmt = (value: number) => value.toLocaleString('es-CO');
 
 export function GuardDashboard() {
+  const { user } = useRouteContext({ from: '/_app' });
   const [data, setData] = useState<Awaited<ReturnType<typeof highlanderGuardFn>> | null>(null);
   const [costs, setCosts] = useState<Awaited<ReturnType<typeof highlanderProviderCostsFn>> | null>(null);
   const [studio, setStudio] = useState<Awaited<ReturnType<typeof highlanderStudioReportFn>> | null>(null);
@@ -45,6 +47,11 @@ export function GuardDashboard() {
     <section aria-label="Monitor GUARD y consumo" className="rounded-lg border border-(--cui-color-stroke-default) bg-(--cui-color-background-panel) p-4 sm:p-5">
       <h2 className="mb-2 font-semibold">HIGHLANDER · GUARD y consumo</h2>
       <p className="mb-3 text-sm text-(--cui-color-text-muted)">Consulta privada del operador. Datos parciales en memoria; se pierden al reiniciar. No es un registro contable ni una auditoría completa.</p>
+      <details className="mb-3 text-sm">
+        <summary>Identificador de mi cuenta administrativa</summary>
+        <p className="mt-2 break-all font-mono text-xs">{user.id}</p>
+        <p className="text-xs">Solo para configurar el acceso del operador. No es una contraseña ni una clave API.</p>
+      </details>
       <button type="button" disabled={busy} onClick={() => void refresh()} className="rounded-md border border-(--cui-color-stroke-default) px-3 py-2 text-sm">
         {busy ? 'Consultando…' : 'Consultar monitores'}
       </button>
