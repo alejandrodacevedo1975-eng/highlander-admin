@@ -17,6 +17,7 @@ import { useLocalize, useDocumentTitle, useToastCloseLabels, useDialogCloseLabel
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
 import appCss from '../styles.css?url';
 import { withBasePath } from '@/utils';
+import { AdminInstallProvider } from '@/components/AdminInstall';
 
 const themeScript = `(function(){
   try {
@@ -40,11 +41,20 @@ export const Route = createRootRouteWithContext<t.RouterContext>()({
       {
         title: 'HIGHLANDER ADMIN',
       },
+      { name: 'theme-color', content: '#000000' },
     ],
     links: [
       {
         rel: 'stylesheet',
         href: appCss,
+      },
+      {
+        rel: 'manifest',
+        href: withBasePath('/manifest.json', import.meta.env.VITE_BASE_PATH),
+      },
+      {
+        rel: 'apple-touch-icon',
+        href: withBasePath('/admin-icon-192.png', import.meta.env.VITE_BASE_PATH),
       },
       {
         rel: 'icon',
@@ -76,7 +86,7 @@ function ThemedApp() {
   return (
     <ClickUIProvider theme={resolvedTheme}>
       <div className="isolate">
-        <Outlet />
+        <AdminInstallProvider><Outlet /></AdminInstallProvider>
       </div>
     </ClickUIProvider>
   );

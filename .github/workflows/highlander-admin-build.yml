@@ -1,7 +1,7 @@
 name: Build HIGHLANDER ADMIN
 on:
   push:
-    branches: [main]
+    branches: [main, 'highlander/admin-pwa']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -52,8 +52,12 @@ jobs:
           trap 'docker rm -f highlander-admin-ci >/dev/null 2>&1 || true' EXIT
           for i in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:3001/health | grep -qx ok; then
-              exit 0
+              break
             fi
             sleep 1
           done
-          exit 1
+          curl --fail --silent http://127.0.0.1:3001/health | grep -qx ok
+          curl --fail --silent http://127.0.0.1:3001/manifest.json | python3 -c 'import sys,json; m=json.load(sys.stdin); assert m["display"]=="standalone"; assert {i["sizes"] for i in m["icons"]}=={"192x192","512x512"}'
+          curl --fail --silent http://127.0.0.1:3001/sw.js | grep -q 'no-store'
+          curl --fail --silent http://127.0.0.1:3001/admin-icon-192.png | python3 -c 'import sys,struct; d=sys.stdin.buffer.read(); assert d[:8]==b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",d[16:24])==(192,192)'
+          curl --fail --silent http://127.0.0.1:3001/admin-icon-512.png | python3 -c 'import sys,struct; d=sys.stdin.buffer.read(); assert d[:8]==b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",d[16:24])==(512,512)'

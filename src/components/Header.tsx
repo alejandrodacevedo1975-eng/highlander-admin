@@ -1,6 +1,7 @@
 import { Icon } from '@clickhouse/click-ui';
 import type * as t from '@/types';
 import { useLocalize } from '@/hooks';
+import { AdminInstallButton } from './AdminInstall';
 
 /**
  * Page header: title and page actions (portaled into `#header-actions-portal`).
@@ -34,6 +35,7 @@ export function Header({ title, onSearchClick, children }: t.HeaderProps) {
         </div>
         <div className="ml-auto flex max-w-full min-w-0 items-center justify-end gap-2">
           {children}
+          <AdminInstallButton />
           <div id="header-actions-portal" className="contents" />
           {onSearchClick && (
             <button
